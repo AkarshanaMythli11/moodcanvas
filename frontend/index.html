@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoodCanvas — AI Daily Creative Agent</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Hero Section -->
+    <header class="hero">
+        <div class="hero-content">
+            <h1 class="logo">🎨 MoodCanvas</h1>
+            <p class="tagline">An AI that creates art & poetry themed to your day, weather, and mood — and gets better over time.</p>
+            <div class="badges">
+                <span class="badge">☁️ Amazon Nova Lite</span>
+                <span class="badge">🧠 Self-Improving</span>
+                <span class="badge">🌦️ Weather-Aware</span>
+                <span class="badge">👥 Community-Driven</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Today's Creation -->
+    <main>
+        <section class="creation-section">
+            <h2>Today's Creation</h2>
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Loading today's masterpiece...</p>
+            </div>
+            
+            <div id="creation-card" class="creation-card hidden">
+                <div class="color-bar" id="color-bar"></div>
+                <div class="creation-content">
+                    <h3 id="creation-title" class="creation-title"></h3>
+                    
+                    <div class="context-chips">
+                        <span class="chip weather-chip" id="weather-chip">🌤️ Clear</span>
+                        <span class="chip mood-chip" id="mood-chip">✨ Inspired</span>
+                        <span class="chip season-chip" id="season-chip">🍂 Autumn</span>
+                    </div>
+                    
+                    <div class="poem-container">
+                        <div class="poem-icon">📜</div>
+                        <pre class="poem" id="creation-poem"></pre>
+                    </div>
+                    
+                    <div class="art-concept">
+                        <h4>🖼️ Art Concept</h4>
+                        <p id="creation-art-concept"></p>
+                    </div>
+                    
+                    <div class="art-prompt-box">
+                        <h4>🎨 Image Prompt</h4>
+                        <code id="creation-art-prompt"></code>
+                    </div>
+                    
+                    <div class="color-palette" id="color-palette"></div>
+                    
+                    <div class="mood-tags" id="mood-tags"></div>
+                    
+                    <div class="inspiration-note">
+                        <em id="creation-inspiration"></em>
+                    </div>
+                    
+                    <!-- Feedback Section -->
+                    <div class="feedback-section">
+                        <p>Did you enjoy today's creation?</p>
+                        <div class="feedback-buttons">
+                            <button class="feedback-btn like-btn" onclick="submitFeedback('like')">
+                                👍 Love it
+                            </button>
+                            <button class="feedback-btn dislike-btn" onclick="submitFeedback('dislike')">
+                                👎 Not my style
+                            </button>
+                        </div>
+                        <p class="feedback-note" id="feedback-note"></p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state hidden">
+                <h3>No creation yet today</h3>
+                <p>The daily creation generates at 8:00 AM UTC, or you can trigger one manually.</p>
+                <button class="generate-btn" onclick="triggerGeneration()">✨ Generate Now</button>
+            </div>
+        </section>
+
+        <!-- Community Prompts Section -->
+        <section class="community-section">
+            <h2>🎲 Community Prompts</h2>
+            <p class="section-desc">Submit creative prompts that the AI will remix into tomorrow's creation.</p>
+            
+            <div class="prompt-form">
+                <input type="text" id="prompt-input" placeholder="e.g., 'The sound of a color that doesn't exist'" maxlength="200">
+                <input type="text" id="author-input" placeholder="Your name (optional)" maxlength="50">
+                <button class="submit-btn" onclick="submitPrompt()">Submit Prompt</button>
+            </div>
+            
+            <div class="prompts-list" id="prompts-list">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- Style Evolution Section -->
+        <section class="style-section">
+            <h2>🧬 Style DNA</h2>
+            <p class="section-desc">The AI's artistic personality evolves based on your feedback. Here's its current style:</p>
+            
+            <div class="style-dna-card" id="style-dna-card">
+                <div class="style-item">
+                    <label>Preferred Tones</label>
+                    <div id="style-tones" class="style-value"></div>
+                </div>
+                <div class="style-item">
+                    <label>Color Tendencies</label>
+                    <div id="style-colors" class="style-value"></div>
+                </div>
+                <div class="style-item">
+                    <label>Poetry Style</label>
+                    <div id="style-poetry" class="style-value"></div>
+                </div>
+                <div class="style-item">
+                    <label>Art Style</label>
+                    <div id="style-art" class="style-value"></div>
+                </div>
+                <div class="style-meters">
+                    <div class="meter">
+                        <label>Complexity</label>
+                        <div class="meter-bar"><div class="meter-fill" id="complexity-meter"></div></div>
+                    </div>
+                    <div class="meter">
+                        <label>Abstraction</label>
+                        <div class="meter-bar"><div class="meter-fill" id="abstraction-meter"></div></div>
+                    </div>
+                </div>
+                <div class="evolution-info">
+                    <span>🧬 Version: <strong id="style-version">1</strong></span>
+                    <span>👍 <span id="total-likes">0</span> likes</span>
+                    <span>👎 <span id="total-dislikes">0</span> dislikes</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works -->
+        <section class="how-it-works">
+            <h2>⚙️ How It Works</h2>
+            <div class="steps-grid">
+                <div class="step">
+                    <div class="step-icon">📅</div>
+                    <h4>1. Context Gathering</h4>
+                    <p>Every day, the agent checks the date, season, day mood, and live weather conditions.</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon">🎲</div>
+                    <h4>2. Prompt Remixing</h4>
+                    <p>A random community prompt is selected and blended with the day's context.</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon">🧠</div>
+                    <h4>3. Nova Lite Generation</h4>
+                    <p>Amazon Nova Lite on Bedrock creates a unique poem + art concept using its evolving Style DNA.</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon">📈</div>
+                    <h4>4. Style Evolution</h4>
+                    <p>Your 👍/👎 feedback teaches the agent. Every 5 feedbacks, its style DNA evolves.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>Built with ❤️ using <strong>Amazon Nova Lite</strong> on <strong>Amazon Bedrock</strong></p>
+        <p class="footer-sub">AWS Weekend Challenge 2026 — Set Your Creative App Free</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

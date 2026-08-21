@@ -1,0 +1,255 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  MoodCanvas - AI Daily Creative Agent
+  Built with Amazon Nova Lite on Bedrock for AWS Weekend Challenge
+
+Parameters:
+  WeatherApiKey:
+    Type: String
+    Description: OpenWeatherMap API Key
+    NoEcho: true
+  DefaultCity:
+    Type: String
+    Default: Mumbai
+    Description: Default city for weather data
+
+Globals:
+  Function:
+    Timeout: 120
+    Runtime: python3.11
+    MemorySize: 256
+    Environment:
+      Variables:
+        CREATIONS_TABLE: !Ref CreationsTable
+        PROMPTS_TABLE: !Ref CommunityPromptsTable
+        STYLE_BUCKET: !Ref StyleDNABucket
+        WEATHER_API_KEY: !Ref WeatherApiKey
+        DEFAULT_CITY: !Ref DefaultCity
+
+Resources:
+  # ============================================================
+  # API Gateway
+  # ============================================================
+  MoodCanvasApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Cors:
+        AllowMethods: "'GET,POST,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization'"
+        AllowOrigin: "'*'"
+
+  # ============================================================
+  # Lambda Functions
+  # ============================================================
+  DailyGeneratorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: MoodCanvas-DailyGenerator
+      CodeUri: lambda/daily_generator/
+      Handler: app.lambda_handler
+      Timeout: 300
+      MemorySize: 512
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CreationsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref CommunityPromptsTable
+        - S3ReadPolicy:
+            BucketName: !Ref StyleDNABucket
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:Converse
+              Resource: "*"
+      Events:
+        # Daily schedule - generates at 8 AM UTC
+        DailyTrigger:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 8 * * ? *)
+            Description: "Generate daily MoodCanvas creation"
+            Enabled: true
+        # Manual trigger via API
+        ApiTrigger:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MoodCanvasApi
+            Path: /generate
+            Method: POST
+
+  FeedbackHandlerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: MoodCanvas-FeedbackHandler
+      CodeUri: lambda/feedback_handler/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CreationsTable
+        - S3CrudPolicy:
+            BucketName: !Ref StyleDNABucket
+        - LambdaInvokePolicy:
+            FunctionName: !Ref StyleEvolverFunction
+      Events:
+        SubmitFeedback:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MoodCanvasApi
+            Path: /feedback
+            Method: POST
+
+  CommunityPromptsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: MoodCanvas-CommunityPrompts
+      CodeUri: lambda/community_prompts/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CommunityPromptsTable
+      Events:
+        GetPrompts:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MoodCanvasApi
+            Path: /prompts
+            Method: GET
+        SubmitPrompt:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MoodCanvasApi
+            Path: /prompts
+            Method: POST
+        DeletePrompt:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MoodCanvasApi
+            Path: /prompts
+            Method: DELETE
+
+  StyleEvolverFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: MoodCanvas-StyleEvolver
+      CodeUri: lambda/style_evolver/
+      Handler: app.lambda_handler
+      Timeout: 300
+      MemorySize: 512
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref StyleDNABucket
+        - DynamoDBReadPolicy:
+            TableName: !Ref CreationsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:Converse
+              Resource: "*"
+
+  # Lambda to serve today's creation via GET
+  GetCreationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: MoodCanvas-GetCreation
+      CodeUri: lambda/daily_generator/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref CreationsTable
+      Events:
+        GetToday:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MoodCanvasApi
+            Path: /today
+            Method: GET
+        GetByDate:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MoodCanvasApi
+            Path: /creation/{date}
+            Method: GET
+
+  # ============================================================
+  # DynamoDB Tables
+  # ============================================================
+  CreationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: MoodCanvas-Creations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: date
+          AttributeType: S
+      KeySchema:
+        - AttributeName: date
+          KeyType: HASH
+
+  CommunityPromptsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: MoodCanvas-CommunityPrompts
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: prompt_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: prompt_id
+          KeyType: HASH
+
+  # ============================================================
+  # S3 Bucket for Style DNA
+  # ============================================================
+  StyleDNABucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "moodcanvas-style-dna-${AWS::AccountId}"
+      VersioningConfiguration:
+        Status: Enabled
+
+  # ============================================================
+  # S3 Bucket for Frontend (Static Website)
+  # ============================================================
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "moodcanvas-frontend-${AWS::AccountId}"
+      WebsiteConfiguration:
+        IndexDocument: index.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Statement:
+          - Sid: PublicRead
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+
+# ============================================================
+# Outputs
+# ============================================================
+Outputs:
+  ApiUrl:
+    Description: "API Gateway endpoint URL"
+    Value: !Sub "https://${MoodCanvasApi}.execute-api.${AWS::Region}.amazonaws.com/prod/"
+  
+  FrontendUrl:
+    Description: "Frontend website URL"
+    Value: !GetAtt FrontendBucket.WebsiteURL
+  
+  StyleBucket:
+    Description: "S3 bucket for Style DNA"
+    Value: !Ref StyleDNABucket
