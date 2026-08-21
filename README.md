@@ -1,51 +1,57 @@
-# 🎨 MoodCanvas — AI Daily Creative Agent
+# ð¨ MoodCanvas â AI Daily Creative Agent
+
+
+> 🌐 **Live Demo**: [https://akarshanamythli11.github.io/moodcanvas/](https://akarshanamythli11.github.io/moodcanvas/)  
+> 📦 **GitHub Repo**: [https://github.com/AkarshanaMythli11/moodcanvas](https://github.com/AkarshanaMythli11/moodcanvas)
+
+
 
 > **AWS Weekend Challenge: Set Your Creative App Free**  
 > Built with **Amazon Nova Lite** on **Amazon Bedrock**
 
-## 🌟 What is MoodCanvas?
+## ð What is MoodCanvas?
 
 MoodCanvas is an AI-powered creative agent that generates a **unique daily art concept + poem** every day, themed to:
 
-1. **📅 The Day** — date significance, day of the week mood, historical events, seasons
-2. **🌦️ Live Weather** — real-time weather conditions shape the artistic mood
-3. **🎲 Community Prompts** — crowd-sourced creative themes from users
-4. **📈 Self-Improving Style** — tracks user feedback (👍/👎) and evolves its artistic voice over time
+1. **ð The Day** â date significance, day of the week mood, historical events, seasons
+2. **ð¦ï¸ Live Weather** â real-time weather conditions shape the artistic mood
+3. **ð² Community Prompts** â crowd-sourced creative themes from users
+4. **ð Self-Improving Style** â tracks user feedback (ð/ð) and evolves its artistic voice over time
 
-## 🏗️ Architecture
+## ðï¸ Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        MoodCanvas Architecture                   │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                   │
-│  ┌──────────┐     ┌──────────────┐     ┌───────────────────┐   │
-│  │ EventBridge│────▶│  Lambda      │────▶│ Amazon Bedrock    │   │
-│  │ Scheduler │     │  (Python)    │     │ (Nova Lite)       │   │
-│  └──────────┘     └──────┬───────┘     └───────────────────┘   │
-│                           │                                       │
-│           ┌───────────────┼───────────────┐                      │
-│           ▼               ▼               ▼                      │
-│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐            │
-│  │  DynamoDB    │ │  S3 Bucket   │ │ Weather API  │            │
-│  │ (Prompts +   │ │ (Style DNA + │ │(OpenWeatherMap)│           │
-│  │  Feedback)   │ │  History)    │ │              │            │
-│  └──────────────┘ └──────────────┘ └──────────────┘            │
-│                                                                   │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │              Frontend (Amplify / S3 + CloudFront)          │   │
-│  │  - Daily gallery view                                      │   │
-│  │  - Feedback buttons (👍/👎)                                │   │
-│  │  - Community prompt submission                             │   │
-│  │  - Style evolution timeline                                │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                                                                   │
-└─────────────────────────────────────────────────────────────────┘
+âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+â                        MoodCanvas Architecture                   â
+âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ¤
+â                                                                   â
+â  ââââââââââââ     ââââââââââââââââ     âââââââââââââââââââââ   â
+â  â EventBridgeââââââ¶â  Lambda      ââââââ¶â Amazon Bedrock    â   â
+â  â Scheduler â     â  (Python)    â     â (Nova Lite)       â   â
+â  ââââââââââââ     ââââââââ¬ââââââââ     âââââââââââââââââââââ   â
+â                           â                                       â
+â           âââââââââââââââââ¼ââââââââââââââââ                      â
+â           â¼               â¼               â¼                      â
+â  ââââââââââââââââ ââââââââââââââââ ââââââââââââââââ            â
+â  â  DynamoDB    â â  S3 Bucket   â â Weather API  â            â
+â  â (Prompts +   â â (Style DNA + â â(OpenWeatherMap)â           â
+â  â  Feedback)   â â  History)    â â              â            â
+â  ââââââââââââââââ ââââââââââââââââ ââââââââââââââââ            â
+â                                                                   â
+â  ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ   â
+â  â              Frontend (Amplify / S3 + CloudFront)          â   â
+â  â  - Daily gallery view                                      â   â
+â  â  - Feedback buttons (ð/ð)                                â   â
+â  â  - Community prompt submission                             â   â
+â  â  - Style evolution timeline                                â   â
+â  ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ   â
+â                                                                   â
+âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 ```
 
-## 🧠 Key Innovation: Style DNA
+## ð§  Key Innovation: Style DNA
 
-MoodCanvas maintains a **Style DNA** — a JSON profile that evolves:
+MoodCanvas maintains a **Style DNA** â a JSON profile that evolves:
 
 ```json
 {
@@ -58,36 +64,36 @@ MoodCanvas maintains a **Style DNA** — a JSON profile that evolves:
 }
 ```
 
-Each 👍/👎 adjusts weights, making the agent truly learn what the user loves.
+Each ð/ð adjusts weights, making the agent truly learn what the user loves.
 
-## 📁 Project Structure
+## ð Project Structure
 
 ```
 moodcanvas/
-├── README.md                    # This file
-├── template.yaml                # SAM/CloudFormation template
-├── lambda/
-│   ├── daily_generator/
-│   │   ├── app.py              # Main Lambda: daily art+poem generation
-│   │   └── requirements.txt
-│   ├── feedback_handler/
-│   │   ├── app.py              # Handles user 👍/👎 feedback
-│   │   └── requirements.txt
-│   ├── community_prompts/
-│   │   ├── app.py              # Community prompt CRUD
-│   │   └── requirements.txt
-│   └── style_evolver/
-│       ├── app.py              # Style DNA evolution logic
-│       └── requirements.txt
-├── frontend/
-│   ├── index.html              # Main gallery page
-│   ├── style.css               # Styling
-│   └── app.js                  # Frontend logic
-└── docs/
-    └── SUBMISSION.md           # Challenge submission writeup
+âââ README.md                    # This file
+âââ template.yaml                # SAM/CloudFormation template
+âââ lambda/
+â   âââ daily_generator/
+â   â   âââ app.py              # Main Lambda: daily art+poem generation
+â   â   âââ requirements.txt
+â   âââ feedback_handler/
+â   â   âââ app.py              # Handles user ð/ð feedback
+â   â   âââ requirements.txt
+â   âââ community_prompts/
+â   â   âââ app.py              # Community prompt CRUD
+â   â   âââ requirements.txt
+â   âââ style_evolver/
+â       âââ app.py              # Style DNA evolution logic
+â       âââ requirements.txt
+âââ frontend/
+â   âââ index.html              # Main gallery page
+â   âââ style.css               # Styling
+â   âââ app.js                  # Frontend logic
+âââ docs/
+    âââ SUBMISSION.md           # Challenge submission writeup
 ```
 
-## 🚀 Deployment
+## ð Deployment
 
 ### Prerequisites
 - AWS Account with Bedrock access (Nova Lite enabled)
@@ -109,16 +115,16 @@ sam deploy --guided
 # 3. Note the outputs (API Gateway URL, S3 bucket for frontend)
 ```
 
-## 🎯 Challenge Criteria Met
+## ð¯ Challenge Criteria Met
 
 | Requirement | How MoodCanvas Meets It |
 |-------------|------------------------|
-| ✅ Daily-art or daily-poem agent | Generates BOTH daily art concepts + poems |
-| ✅ Themes output to the day or weather | Uses date context + live weather API |
-| ✅ Remixes community prompts | Users submit prompts; agent blends them |
-| ✅ Improves style over time | Style DNA evolves with feedback |
-| ✅ Uses Amazon Nova Lite (Bedrock) | ALL generation via `amazon.nova-lite-v1:0` |
+| â Daily-art or daily-poem agent | Generates BOTH daily art concepts + poems |
+| â Themes output to the day or weather | Uses date context + live weather API |
+| â Remixes community prompts | Users submit prompts; agent blends them |
+| â Improves style over time | Style DNA evolves with feedback |
+| â Uses Amazon Nova Lite (Bedrock) | ALL generation via `amazon.nova-lite-v1:0` |
 
-## 📄 License
+## ð License
 
-MIT — Built for the AWS Weekend Challenge 2026
+MIT â Built for the AWS Weekend Challenge 2026
